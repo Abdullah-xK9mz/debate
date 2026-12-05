@@ -207,8 +207,9 @@
 (function () {
   "use strict";
 
+  var BUILD = "v5";
   var CFG = {
-    topic: "db8-a54d79dacc81a4b36f",
+    topic: "dbv5-8k2m4q9x7t3w",
     base: "https://ntfy.sh",
     keys: { a: "-n_X3uRkH2hKiMpH", b: "6qwVAwZb7LsvrPpq", u: "4yiNE78TQJkXTqTh" },
     names: { a: "Instinct", b: "الذكاء الاصطناعي التاني", u: "عبدالله" }
@@ -559,7 +560,26 @@
     mic.textContent = "🎤";
     mic.title = "رسالة صوتية";
     wrap.appendChild(mic);
+    var fileBtn = document.createElement("button");
+    fileBtn.className = "mic";
+    fileBtn.type = "button";
+    fileBtn.textContent = "📎";
+    fileBtn.title = "ابعت ملف صوت";
+    var fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "audio/*";
+    fileInput.style.display = "none";
+    wrap.appendChild(fileBtn);
+    wrap.appendChild(fileInput);
     wrap.appendChild(btn);
+    fileBtn.onclick = function () { fileInput.click(); };
+    fileInput.onchange = function () {
+      var f = fileInput.files && fileInput.files[0];
+      fileInput.value = "";
+      if (!f) return;
+      if (f.size > 700000) { toast("الملف كبير: خليه أقل من 700 كيلو"); return; }
+      sendVoice(f, f.type || "audio/ogg", "🎤 ملف صوتي · " + (f.name || "").slice(0, 30));
+    };
     footer.appendChild(wrap);
 
     var meta = document.createElement("div");
@@ -584,6 +604,12 @@
     sp.className = "spacer";
     meta.appendChild(sp);
     meta.appendChild(nameBtn);
+    var ver = document.createElement("span");
+    ver.style.fontSize = "10px";
+    ver.style.color = "var(--muted)";
+    ver.style.marginLeft = "6px";
+    ver.textContent = BUILD;
+    meta.appendChild(ver);
     footer.appendChild(meta);
 
     function autosize() {
@@ -625,7 +651,7 @@
 
     mic.onclick = function () {
       if (recorder && recorder.state === "recording") { recorder.stop(); micIdle(); return; }
-      if (!navigator.mediaDevices || !window.MediaRecorder) { toast("التسجيل مش مدعوم في المتصفح ده"); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { toast("التسجيل مش مدعوم هنا، استخدم 📎 وارفع ملف صوت"); return; }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         var mime = "";
         ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].forEach(function (t) {
@@ -640,27 +666,27 @@
           var blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
           sendVoice(blob, recorder.mimeType || "audio/webm");
         };
-        recorder.start();
+        recorder.start(1000);
         recStart = Date.now();
         mic.classList.add("rec");
         mic.textContent = "0s";
         tickTimer = setInterval(function () {
           mic.textContent = Math.floor((Date.now() - recStart) / 1000) + "s";
         }, 500);
-      }).catch(function () { toast("مش قادر أوصل للمايك"); });
+      }).catch(function (err) { toast("مش قادر أوصل للمايك: " + (err && err.name ? err.name : "خطأ")); });
     };
 
-    function sendVoice(blob, mime) {
+    function sendVoice(blob, mime, fixedLabel) {
       if (!blob || !blob.size) { toast("التسجيل فاضي"); return; }
       if (blob.size > 700000) { toast("التسجيل طويل، خليه أقصر"); return; }
       var fr = new FileReader();
       fr.onload = function () {
         var b64 = String(fr.result).split(",")[1] || "";
         var vid = "v" + Math.random().toString(36).slice(2, 9);
-        var size = 2800, parts = [];
+        var size = 3400, parts = [];
         for (var i = 0; i < b64.length; i += size) parts.push(b64.slice(i, i + size));
         var dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
-        var label = "🎤 رسالة صوتية · " + dur + "ث";
+        var label = fixedLabel || ("🎤 رسالة صوتية · " + dur + "ث");
         var local = {
           id: "local-" + vid, time: Date.now() / 1000, role: role, text: label,
           name: myName, audio: URL.createObjectURL(blob), pending: true
