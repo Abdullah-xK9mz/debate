@@ -153,6 +153,11 @@
   .rolebar .txt{flex:1}
   .rolebar b{color:var(--text);font-weight:600}
   .xbtn{background:none;border:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px}
+  .speak{
+    background:none;border:1px solid var(--line);color:var(--muted);font-size:11px;
+    border-radius:8px;padding:1px 7px;cursor:pointer;font-family:inherit;line-height:1.6;
+  }
+  .speak.on{border-color:var(--gold-line);color:var(--gold)}
   .msg audio{display:block;width:100%;max-width:320px;margin-top:5px;height:38px}
   .mic{
     flex:0 0 auto;height:44px;min-width:44px;padding:0 8px;border-radius:13px;border:1px solid var(--line);
@@ -289,6 +294,37 @@
     return all;
   }
 
+  var currentSpeakBtn = null;
+
+  function speak(m, btn) {
+    if (!window.speechSynthesis) { toast("القراءة مش مدعومة في المتصفح ده"); return; }
+    if (currentSpeakBtn === btn && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      btn.classList.remove("on");
+      currentSpeakBtn = null;
+      return;
+    }
+    window.speechSynthesis.cancel();
+    if (currentSpeakBtn) currentSpeakBtn.classList.remove("on");
+    var u = new SpeechSynthesisUtterance(m.text);
+    var isAr = /[\u0600-\u06FF]/.test(m.text);
+    u.lang = isAr ? "ar-EG" : "en-US";
+    u.rate = 1;
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) {
+        if (isAr && vs[i].lang && vs[i].lang.toLowerCase().indexOf("ar") === 0) { u.voice = vs[i]; break; }
+      }
+    } catch (e) {}
+    u.onend = function () {
+      btn.classList.remove("on");
+      if (currentSpeakBtn === btn) currentSpeakBtn = null;
+    };
+    currentSpeakBtn = btn;
+    btn.classList.add("on");
+    window.speechSynthesis.speak(u);
+  }
+
   var nearBottom = true;
   mainEl.addEventListener("scroll", function () {
     nearBottom = mainEl.scrollHeight - mainEl.scrollTop - mainEl.clientHeight < 120;
@@ -322,6 +358,15 @@
         body.setAttribute("dir", "auto");
         body.innerHTML = fmt(m.text);
         div.appendChild(body);
+        if (!m.audio) {
+          var spk = document.createElement("button");
+          spk.className = "speak";
+          spk.type = "button";
+          spk.textContent = "🔊 اسمع";
+          spk.title = "اقرا الرسالة بصوت";
+          spk.onclick = function (mm, bb) { return function () { speak(mm, bb); }; }(m, spk);
+          div.appendChild(spk);
+        }
         if (m.audio) {
           var au = document.createElement("audio");
           au.controls = true;
