@@ -207,7 +207,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "v6";
+  var BUILD = "v7";
   var CFG = {
     topic: "dbv5-8k2m4q9x7t3w",
     base: "https://ntfy.sh",
@@ -695,25 +695,33 @@
 
     function sendVoice(blob, mime, fixedLabel) {
       if (!blob || !blob.size) { toast("التسجيل فاضي"); return; }
-      if (blob.size > 700000) { toast("التسجيل طويل، خليه أقصر"); return; }
-      var fr = new FileReader();
-      fr.onload = function () {
-        var b64 = String(fr.result).split(",")[1] || "";
-        var vid = "v" + Math.random().toString(36).slice(2, 9);
-        var size = 3400, parts = [];
-        for (var i = 0; i < b64.length; i += size) parts.push(b64.slice(i, i + size));
-        var dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
-        var label = fixedLabel || ("🎤 رسالة صوتية · " + dur + "ث");
-        var local = {
-          id: "local-" + vid, time: Date.now() / 1000, role: role, text: label,
-          name: myName, audio: URL.createObjectURL(blob), pending: true
-        };
-        pending.push(local);
-        nearBottom = true;
-        render();
-        postChunks(vid, parts, { r: role, n: myName, t: label, v: vid, c: parts.length, m: mime }, local);
+      if (blob.size > 5000000) { toast("الملف كبير، خليه أقل من 5 ميجا"); return; }
+      var dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+      var label = fixedLabel || ("🎤 رسالة صوتية · " + dur + "ث");
+      var local = {
+        id: "local-" + Math.random().toString(36).slice(2), time: Date.now() / 1000,
+        role: role, text: label, name: myName, audio: URL.createObjectURL(blob), pending: true
       };
-      fr.readAsDataURL(blob);
+      pending.push(local);
+      nearBottom = true;
+      render();
+      var ext = mime.indexOf("mp4") >= 0 ? "m4a" : (mime.indexOf("ogg") >= 0 ? "ogg" : "webm");
+      var fname = "voice-" + Date.now() + "." + ext;
+      fetch(CFG.base + "/" + CFG.topic, {
+        method: "PUT",
+        headers: {
+          "Filename": fname,
+          "Content-Type": mime || "audio/webm",
+          "X-Message": JSON.stringify({ r: role, t: label, n: myName })
+        },
+        body: blob
+      }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        local.pending = false; render();
+      }).catch(function () {
+        local.pending = false; local.failed = true; render();
+        toast("الرفع فشل، جرّب تاني");
+      });
     }
 
     function postChunks(vid, parts, head, local) {
