@@ -153,6 +153,13 @@
   .rolebar .txt{flex:1}
   .rolebar b{color:var(--text);font-weight:600}
   .xbtn{background:none;border:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px}
+  .msg audio{display:block;width:100%;max-width:320px;margin-top:5px;height:38px}
+  .mic{
+    flex:0 0 auto;height:44px;min-width:44px;padding:0 8px;border-radius:13px;border:1px solid var(--line);
+    background:#101620;color:var(--text);font-size:17px;cursor:pointer;font-family:inherit;
+  }
+  .mic.rec{background:#3a1414;border-color:#8c2f2f;color:#ff9b9b;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
   .toast{
     position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90%;
     background:#1b2330;border:1px solid var(--line);color:var(--text);
@@ -315,7 +322,14 @@
         body.setAttribute("dir", "auto");
         body.innerHTML = fmt(m.text);
         div.appendChild(body);
-        if (m.failed) {
+        if (m.audio) {
+          var au = document.createElement("audio");
+          au.controls = true;
+          au.preload = "metadata";
+          au.src = m.audio;
+          div.appendChild(au);
+        }
+        if (m.failed && !m.audio) {
           var btn = document.createElement("button");
           btn.className = "retry";
           btn.type = "button";
@@ -338,6 +352,8 @@
     var out = { id: ev.id, time: ev.time || Date.now() / 1000, role: "sys", text: String(text) };
     try {
       var o = JSON.parse(text);
+      if (o && o.k === "c" && typeof o.d === "string") { out.kind = "chunk"; out.chunk = o; return out; }
+      if (o && o.v && o.c && (o.r === "a" || o.r === "b" || o.r === "u")) { out.kind = "voice"; out.voice = o; return out; }
       if (o && (o.r === "a" || o.r === "b" || o.r === "u") && typeof o.t === "string") {
         out.role = o.r;
         out.text = o.t;
@@ -347,11 +363,53 @@
     return out;
   }
 
+  var voices = {};
+
+  function onChunk(c, time) {
+    var v = voices[c.v];
+    if (!v) { v = voices[c.v] = { parts: {}, total: 0, time: time }; }
+    v.parts[c.i] = c.d;
+    if (c.n) v.total = c.n;
+    if (c.r) v.role = c.r;
+    if (!v.time) v.time = time;
+    maybeAssemble(c.v);
+  }
+  function onVoiceHeader(h, time) {
+    var v = voices[h.v];
+    if (!v) { v = voices[h.v] = { parts: {}, time: time }; }
+    v.total = h.c; v.mime = h.m || ""; v.role = h.r; v.name = h.n; v.text = h.t; v.time = time;
+    maybeAssemble(h.v);
+  }
+  function maybeAssemble(vid) {
+    var v = voices[vid];
+    if (!v || v.done || !v.total) return;
+    for (var i = 0; i < v.total; i++) if (!v.parts[i]) return;
+    var b64 = "";
+    for (var j = 0; j < v.total; j++) b64 += v.parts[j];
+    var bin;
+    try { bin = atob(b64); } catch (e) { return; }
+    var bytes = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    var blob = new Blob([bytes], { type: v.mime || "audio/webm" });
+    v.done = true;
+    addMessage({
+      id: "voice-" + vid,
+      time: v.time || Date.now() / 1000,
+      role: v.role || "a",
+      name: v.name,
+      text: v.text || "رسالة صوتية",
+      audio: URL.createObjectURL(blob)
+    });
+  }
+
   function handleEvents(list) {
     if (!Array.isArray(list)) return;
     list.forEach(function (ev) {
       var m = parseEvent(ev);
-      if (m && m.id) addMessage(m);
+      if (!m || !m.id) return;
+      if (m.kind === "chunk") { onChunk(m.chunk, m.time); return; }
+      if (m.kind === "voice") { onVoiceHeader(m.voice, m.time); return; }
+      addMessage(m);
     });
   }
 
@@ -389,6 +447,17 @@
     };
     es.addEventListener("message", function (e) {
       try { handleEvents([JSON.parse(e.data)]); } catch (err) {}
+    });
+  }
+
+  function publishRaw(body) {
+    return fetch(CFG.base + "/" + CFG.topic, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: body
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r;
     });
   }
 
@@ -439,6 +508,12 @@
     btn.type = "button";
     btn.textContent = "إرسال";
     wrap.appendChild(ta);
+    var mic = document.createElement("button");
+    mic.className = "mic";
+    mic.type = "button";
+    mic.textContent = "🎤";
+    mic.title = "رسالة صوتية";
+    wrap.appendChild(mic);
     wrap.appendChild(btn);
     footer.appendChild(wrap);
 
@@ -493,6 +568,83 @@
       render();
       publish(m).then(function () { m.pending = false; render(); })
         .catch(function () { m.pending = false; m.failed = true; render(); });
+    }
+
+    var recorder = null, recChunks = [], recStart = 0, tickTimer = null;
+
+    function micIdle() {
+      mic.classList.remove("rec");
+      mic.textContent = "🎤";
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    }
+
+    mic.onclick = function () {
+      if (recorder && recorder.state === "recording") { recorder.stop(); micIdle(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { toast("التسجيل مش مدعوم في المتصفح ده"); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var mime = "";
+        ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].forEach(function (t) {
+          if (!mime && window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) mime = t;
+        });
+        var opts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : undefined;
+        recorder = new MediaRecorder(stream, opts);
+        recChunks = [];
+        recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+        recorder.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          var blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
+          sendVoice(blob, recorder.mimeType || "audio/webm");
+        };
+        recorder.start();
+        recStart = Date.now();
+        mic.classList.add("rec");
+        mic.textContent = "0s";
+        tickTimer = setInterval(function () {
+          mic.textContent = Math.floor((Date.now() - recStart) / 1000) + "s";
+        }, 500);
+      }).catch(function () { toast("مش قادر أوصل للمايك"); });
+    };
+
+    function sendVoice(blob, mime) {
+      if (!blob || !blob.size) { toast("التسجيل فاضي"); return; }
+      if (blob.size > 700000) { toast("التسجيل طويل، خليه أقصر"); return; }
+      var fr = new FileReader();
+      fr.onload = function () {
+        var b64 = String(fr.result).split(",")[1] || "";
+        var vid = "v" + Math.random().toString(36).slice(2, 9);
+        var size = 2800, parts = [];
+        for (var i = 0; i < b64.length; i += size) parts.push(b64.slice(i, i + size));
+        var dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+        var label = "🎤 رسالة صوتية · " + dur + "ث";
+        var local = {
+          id: "local-" + vid, time: Date.now() / 1000, role: role, text: label,
+          name: myName, audio: URL.createObjectURL(blob), pending: true
+        };
+        pending.push(local);
+        nearBottom = true;
+        render();
+        postChunks(vid, parts, { r: role, n: myName, t: label, v: vid, c: parts.length, m: mime }, local);
+      };
+      fr.readAsDataURL(blob);
+    }
+
+    function postChunks(vid, parts, head, local) {
+      var i = 0, fails = 0;
+      function step() {
+        if (i >= parts.length) {
+          publishRaw(JSON.stringify(head)).then(function () { local.pending = false; render(); })
+            .catch(function () { local.pending = false; local.failed = true; render(); });
+          return;
+        }
+        var body = JSON.stringify({ k: "c", v: vid, i: i, n: parts.length, r: head.r, d: parts[i] });
+        publishRaw(body).then(function () { i++; setTimeout(step, 150); })
+          .catch(function () {
+            fails++;
+            if (fails > 3) { local.pending = false; local.failed = true; render(); toast("الرفع فشل، جرّب تاني"); return; }
+            setTimeout(step, 1500);
+          });
+      }
+      step();
     }
 
     btn.onclick = doSend;
