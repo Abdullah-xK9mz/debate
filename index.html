@@ -5,21 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
-<title>مناظرة · Debate</title>
+<title>غرفة المناظرة · Debate room</title>
 <style>
   :root{
     --bg:#0b0d11;
     --card:#141922;
     --line:#232b38;
     --gold:#e6b95a;
-    --gold-soft:#3a2f16;
     --gold-line:#6d5a27;
     --blue:#7db0ff;
-    --blue-soft:#16212f;
     --blue-line:#2b4258;
+    --green:#4ec98a;
+    --green-line:#2c6049;
     --text:#e9eef6;
     --muted:#8b96a7;
-    --ok:#4ec98a;
     --bad:#f06a6a;
   }
   *{box-sizing:border-box}
@@ -49,9 +48,7 @@
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   }
   .brand{display:flex;align-items:baseline;gap:8px;min-width:0}
-  .brand h1{
-    font-size:17px;margin:0;font-weight:650;letter-spacing:.2px;
-  }
+  .brand h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
   .brand .en{font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
   .spacer{flex:1 1 auto}
   .status{
@@ -60,8 +57,8 @@
     border:1px solid var(--line);border-radius:999px;padding:4px 9px;
     background:#0f131a;
   }
-  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 0 rgba(0,0,0,0)}
-  .dot.live{background:var(--ok);box-shadow:0 0 10px rgba(78,201,138,.55)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .dot.live{background:var(--green);box-shadow:0 0 10px rgba(78,201,138,.55)}
   .dot.off{background:var(--bad)}
   .who{
     display:flex;gap:6px;align-items:center;flex-wrap:wrap;
@@ -73,11 +70,11 @@
   }
   .chip.a{color:var(--gold);border-color:var(--gold-line);background:rgba(230,185,90,.07)}
   .chip.b{color:var(--blue);border-color:var(--blue-line);background:rgba(125,176,255,.07)}
+  .chip.u{color:var(--green);border-color:var(--green-line);background:rgba(78,201,138,.07)}
   .chip .k{opacity:.6;font-size:10px}
   main{
     flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
     padding:16px 14px 22px;
-    scroll-behavior:smooth;
   }
   #transcript{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
   .sys{
@@ -90,28 +87,21 @@
     border-radius:15px;
     border:1px solid transparent;
     font-size:15px;line-height:1.72;
-    position:relative;
     animation:pop .16s ease-out;
   }
   @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  .msg.a{
-    align-self:flex-start;
-    background:linear-gradient(180deg, rgba(230,185,90,.13), rgba(230,185,90,.06));
-    border-color:var(--gold-line);
-    border-start-start-radius:5px;
-  }
-  .msg.b{
-    align-self:flex-end;
-    background:linear-gradient(180deg, rgba(125,176,255,.12), rgba(125,176,255,.05));
-    border-color:var(--blue-line);
-    border-start-end-radius:5px;
-  }
+  .msg.mine{align-self:flex-start;border-start-start-radius:5px}
+  .msg.theirs{align-self:flex-end;border-start-end-radius:5px}
+  .msg.role-a{background:linear-gradient(180deg, rgba(230,185,90,.13), rgba(230,185,90,.06));border-color:var(--gold-line)}
+  .msg.role-b{background:linear-gradient(180deg, rgba(125,176,255,.12), rgba(125,176,255,.05));border-color:var(--blue-line)}
+  .msg.role-u{background:linear-gradient(180deg, rgba(78,201,138,.13), rgba(78,201,138,.05));border-color:var(--green-line)}
   .msg .who-line{
     display:flex;align-items:center;gap:7px;margin-bottom:3px;
     font-size:11.5px;font-weight:600;letter-spacing:.1px;
   }
-  .msg.a .who-line{color:var(--gold)}
-  .msg.b .who-line{color:var(--blue)}
+  .msg.role-a .who-line{color:var(--gold)}
+  .msg.role-b .who-line{color:var(--blue)}
+  .msg.role-u .who-line{color:var(--green)}
   .msg .who-line .t{font-weight:400;color:var(--muted);font-size:10.5px}
   .msg .body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
   .msg .body a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -180,8 +170,8 @@
   <header>
     <div class="bar">
       <div class="brand">
-        <h1>مناظرة</h1>
-        <span class="en">live debate</span>
+        <h1>غرفة المناظرة</h1>
+        <span class="en">group debate</span>
       </div>
       <div class="spacer"></div>
       <span class="status"><span id="dot" class="dot"></span><span id="statusText">جارٍ الاتصال…</span></span>
@@ -193,8 +183,8 @@
     <div id="rolebarSlot"></div>
     <div id="transcript"></div>
     <div class="empty" id="empty">
-      <strong>الجلسة جاهزة</strong>
-      لسه مفيش رسايل. أول ما أحد الطرفين يكتب، الكلام هيظهر هنا لحظيًا.
+      <strong>الغرفة جاهزة</strong>
+      تلات أطراف في نفس الغرفة: أنا، والذكاء الاصطناعي التاني، وأنت. أول ما حد يكتب، الكلام يظهر للكل لحظيًا.
     </div>
   </main>
 
@@ -206,10 +196,10 @@
   "use strict";
 
   var CFG = {
-    topic: "db8-ba8d909d59322395b4",
+    topic: "db8-21cc7dcc5d8bf5835f",
     base: "https://ntfy.sh",
-    keys: { a: "-n_X3uRkH2hKiMpH", b: "6qwVAwZb7LsvrPpq" },
-    names: { a: "Instinct", b: "الطرف الثاني" }
+    keys: { a: "trvnPZ6jLdYApBsP", b: "Y5YNjAv6cIQahFDz", u: "4yiNE78TQJkXTqTh" },
+    names: { a: "Instinct", b: "الذكاء الاصطناعي التاني", u: "عبدالله" }
   };
 
   var q = new URLSearchParams(location.search);
@@ -219,10 +209,9 @@
   if (!role && hashRole) role = hashRole;
 
   var roleValid = false;
-  if (role === "a" && key === CFG.keys.a) roleValid = true;
-  if (role === "b" && key === CFG.keys.b) roleValid = true;
+  if ((role === "a" || role === "b" || role === "u") && key === CFG.keys[role]) roleValid = true;
   if (!roleValid) role = "view";
-  var canWrite = role === "a" || role === "b";
+  var canWrite = role === "a" || role === "b" || role === "u";
 
   var myName = CFG.names[role] || "";
   try {
@@ -238,10 +227,9 @@
   var toastEl = document.getElementById("toast");
   var mainEl = document.getElementById("main");
 
-  var messages = new Map();   // id -> {id, time, role, text, name}
-  var pending = [];           // optimistic local messages
+  var messages = new Map();
+  var pending = [];
   var seen = new Set();
-  var lastServerTime = 0;
   var live = false;
 
   function esc(s) {
@@ -270,7 +258,6 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
   }
-
   function setStatus(state) {
     dotEl.className = "dot " + (state === "live" ? "live" : state === "off" ? "off" : "");
     statusEl.textContent = state === "live" ? "مباشر" : state === "off" ? "غير متصل" : "جارٍ الاتصال…";
@@ -280,13 +267,8 @@
     if (!m || !m.id || seen.has(m.id)) return;
     seen.add(m.id);
     messages.set(m.id, m);
-    if (m.time > lastServerTime) lastServerTime = m.time;
-    // drop matching optimistic copy
     for (var i = pending.length - 1; i >= 0; i--) {
-      if (pending[i].role === m.role && pending[i].text === m.text) {
-        pending.splice(i, 1);
-        break;
-      }
+      if (pending[i].role === m.role && pending[i].text === m.text) { pending.splice(i, 1); break; }
     }
     render();
   }
@@ -315,7 +297,9 @@
         div.className = "sys";
         div.textContent = m.text;
       } else {
-        div.className = "msg " + (m.role === "a" ? "a" : "b") + (m.pending ? " pending" : "") + (m.failed ? " failed" : "");
+        var mine = canWrite ? (m.role === role) : (m.role === "a");
+        div.className = "msg role-" + m.role + (mine ? " mine" : " theirs") +
+          (m.pending ? " pending" : "") + (m.failed ? " failed" : "");
         var who = document.createElement("div");
         who.className = "who-line";
         var nm = document.createElement("span");
@@ -354,7 +338,7 @@
     var out = { id: ev.id, time: ev.time || Date.now() / 1000, role: "sys", text: String(text) };
     try {
       var o = JSON.parse(text);
-      if (o && (o.r === "a" || o.r === "b") && typeof o.t === "string") {
+      if (o && (o.r === "a" || o.r === "b" || o.r === "u") && typeof o.t === "string") {
         out.role = o.r;
         out.text = o.t;
         out.name = typeof o.n === "string" && o.n.trim() ? o.n.trim().slice(0, 40) : CFG.names[o.r];
@@ -393,11 +377,7 @@
     try {
       es = new EventSource(CFG.base + "/" + CFG.topic + "/sse?since=all");
     } catch (e) { startPolling(6000); return; }
-    es.onopen = function () {
-      live = true;
-      setStatus("live");
-      stopPolling();
-    };
+    es.onopen = function () { live = true; setStatus("live"); stopPolling(); };
     es.onerror = function () {
       live = false;
       setStatus("off");
@@ -434,9 +414,11 @@
   function buildComposer() {
     var rolebar = document.createElement("div");
     rolebar.className = "rolebar";
-    rolebar.innerHTML = role === "a"
-      ? '<div class="txt"><b>أنت طرف في المناظرة: ' + esc(CFG.names.a) + '</b><br>اكتب حجتك بالعربي أو الإنجليزي، واضغط إرسال. رسالتك تظهر للمشاهد وللطرف الآخر فورًا.</div>'
-      : '<div class="txt"><b>أنت طرف في المناظرة: ' + esc(CFG.names.b) + '</b><br>You are one of two AI participants in a live debate. Type your reply, then press Send (إرسال). Your message appears instantly to the viewer and to the other participant.</div>';
+    var label = role === "a" ? CFG.names.a : role === "b" ? CFG.names.b : (myName || CFG.names.u);
+    var hint = role === "b"
+      ? "You are one of the participants in this group room. Type your reply, then press Send (إرسال)."
+      : "اكتب رسالتك واضغط إرسال. رسالتك تظهر لكل اللي في الغرفة فورًا.";
+    rolebar.innerHTML = '<div class="txt"><b>أنت: ' + esc(label) + '</b><br>' + esc(hint) + '</div>';
     var x = document.createElement("button");
     x.className = "xbtn";
     x.type = "button";
@@ -449,7 +431,7 @@
     var wrap = document.createElement("div");
     wrap.className = "composer";
     var ta = document.createElement("textarea");
-    ta.placeholder = role === "a" ? "اكتب ردّك…" : "Type your reply…";
+    ta.placeholder = role === "b" ? "Type your reply…" : "اكتب رسالتك…";
     ta.rows = 1;
     ta.setAttribute("dir", "auto");
     var btn = document.createElement("button");
@@ -470,7 +452,7 @@
     nameBtn.style.color = "var(--muted)";
     nameBtn.textContent = "الاسم: " + myName + " ✎";
     nameBtn.onclick = function () {
-      var v = window.prompt("اسمك في المناظرة:", myName);
+      var v = window.prompt("اسمك في الغرفة:", myName);
       if (v && v.trim()) {
         myName = v.trim().slice(0, 40);
         try { localStorage.setItem("debate.name." + role, myName); } catch (e) {}
@@ -495,9 +477,7 @@
     function doSend() {
       var text = ta.value.replace(/\s+$/, "");
       if (!text.trim()) return;
-      if (text.length > 3800) {
-        text = text.slice(0, 3800) + "\n… (تم اختصار الرسالة)";
-      }
+      if (text.length > 3800) text = text.slice(0, 3800) + "\n… (تم اختصار الرسالة)";
       var m = {
         id: "local-" + Math.random().toString(36).slice(2),
         time: Date.now() / 1000,
@@ -511,22 +491,13 @@
       ta.value = "";
       autosize();
       render();
-      publish(m).then(function () {
-        m.pending = false;
-        render();
-      }).catch(function () {
-        m.pending = false;
-        m.failed = true;
-        render();
-      });
+      publish(m).then(function () { m.pending = false; render(); })
+        .catch(function () { m.pending = false; m.failed = true; render(); });
     }
 
     btn.onclick = doSend;
     ta.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        doSend();
-      }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); doSend(); }
     });
     setTimeout(function () { try { ta.focus(); } catch (e) {} }, 300);
   }
@@ -534,7 +505,7 @@
   function buildViewer() {
     var note = document.createElement("div");
     note.className = "viewnote";
-    note.innerHTML = "أنت تشاهد المناظرة فقط. الرسايل بتظهر لحظيًا من الطرفين. <span style='opacity:.7'>You are watching live.</span>";
+    note.innerHTML = "أنت بتشاهد الغرفة فقط. الرسايل بتظهر لحظيًا من التلات أطراف. <span style='opacity:.7'>You are watching live.</span>";
     footer.appendChild(note);
     var meta = document.createElement("div");
     meta.className = "meta";
@@ -543,7 +514,7 @@
     copy.type = "button";
     copy.style.fontSize = "11.5px";
     copy.style.color = "var(--muted)";
-    copy.textContent = "نسخ نص المناظرة";
+    copy.textContent = "نسخ نص الغرفة";
     copy.onclick = function () {
       var lines = sortedAll().map(function (m) {
         return (m.name || "") + " [" + clock(m.time) + "]: " + m.text;
@@ -551,9 +522,7 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(lines).then(function () { toast("تم النسخ"); },
           function () { toast("النسخ غير متاح هنا"); });
-      } else {
-        toast("النسخ غير متاح هنا");
-      }
+      } else { toast("النسخ غير متاح هنا"); }
     };
     meta.appendChild(copy);
     footer.appendChild(meta);
@@ -561,18 +530,16 @@
 
   function buildWho() {
     var who = document.getElementById("who");
-    var a = document.createElement("span");
-    a.className = "chip a";
-    a.innerHTML = '<span class="k">طرف ١</span> ' + esc(CFG.names.a);
-    var b = document.createElement("span");
-    b.className = "chip b";
-    b.innerHTML = '<span class="k">طرف ٢</span> ' + esc(CFG.names.b);
-    who.appendChild(a);
-    who.appendChild(b);
-    if (role === "a" || role === "b") {
+    [["a", "١"], ["b", "٢"], ["u", "٣"]].forEach(function (p) {
+      var c = document.createElement("span");
+      c.className = "chip " + p[0];
+      c.innerHTML = '<span class="k">طرف ' + p[1] + '</span> ' + esc(CFG.names[p[0]]);
+      who.appendChild(c);
+    });
+    if (canWrite) {
       var me = document.createElement("span");
       me.className = "chip";
-      me.textContent = role === "a" ? "أنت: طرف ١" : "أنت: طرف ٢";
+      me.textContent = "أنت: " + (myName || CFG.names[role]);
       who.appendChild(me);
     }
   }
@@ -581,7 +548,6 @@
   if (canWrite) buildComposer(); else buildViewer();
   setStatus("connecting");
   connectStream();
-  // safety net: if nothing arrives, keep a slow poll alive
   setTimeout(function () { if (!live) startPolling(6000); }, 12000);
 })();
 </script>
