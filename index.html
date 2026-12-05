@@ -324,6 +324,14 @@
     currentSpeakBtn = btn;
     btn.classList.add("on");
     window.speechSynthesis.speak(u);
+    setTimeout(function () {
+      var ss = window.speechSynthesis;
+      if (!ss.speaking && !ss.pending) {
+        btn.classList.remove("on");
+        if (currentSpeakBtn === btn) currentSpeakBtn = null;
+        toast("مفيش صوت عربي متاح على الجهاز. فعّل صوت عربي من إعدادات الجهاز وجرّب تاني");
+      }
+    }, 900);
   }
 
   var nearBottom = true;
