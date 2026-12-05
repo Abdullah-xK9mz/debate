@@ -207,7 +207,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "v5";
+  var BUILD = "v6";
   var CFG = {
     topic: "dbv5-8k2m4q9x7t3w",
     base: "https://ntfy.sh",
@@ -367,21 +367,18 @@
         body.setAttribute("dir", "auto");
         body.innerHTML = fmt(m.text);
         div.appendChild(body);
-        if (!m.audio) {
-          var spk = document.createElement("button");
-          spk.className = "speak";
-          spk.type = "button";
-          spk.textContent = "🔊 اسمع";
-          spk.title = "اقرا الرسالة بصوت";
-          spk.onclick = function (mm, bb) { return function () { speak(mm, bb); }; }(m, spk);
-          div.appendChild(spk);
-        }
         if (m.audio) {
           var au = document.createElement("audio");
           au.controls = true;
           au.preload = "metadata";
           au.src = m.audio;
           div.appendChild(au);
+        } else if (m.audioUrl) {
+          var au2 = document.createElement("audio");
+          au2.controls = true;
+          au2.preload = "metadata";
+          au2.src = m.audioUrl.indexOf("http") === 0 ? m.audioUrl : ("audio/" + m.audioUrl.replace(/^audio\//, ""));
+          div.appendChild(au2);
         }
         if (m.failed && !m.audio) {
           var btn = document.createElement("button");
@@ -412,8 +409,12 @@
         out.role = o.r;
         out.text = o.t;
         out.name = typeof o.n === "string" && o.n.trim() ? o.n.trim().slice(0, 40) : CFG.names[o.r];
+        if (typeof o.a === "string" && o.a.trim()) out.audioUrl = o.a.trim();
       }
     } catch (e) {}
+    if (ev.attachment && ev.attachment.url && (!ev.attachment.type || String(ev.attachment.type).indexOf("audio") === 0)) {
+      out.audioUrl = ev.attachment.url;
+    }
     return out;
   }
 
@@ -532,6 +533,14 @@
     render();
     publish(m).then(function () { m.pending = false; render(); })
       .catch(function () { m.pending = false; m.failed = true; render(); });
+  }
+
+  function buildVoiceSeat() {
+    var bar = document.createElement("div");
+    bar.className = "rolebar";
+    bar.innerHTML = '<div class="txt"><b>أنت: ' + esc(role === "a" ? CFG.names.a : CFG.names.b) +
+      '</b><br>المقعد ده بيتكلم صوت. الرسائل الصوتية تتنشر في الغرفة وتشتغل عند الكل.</div>';
+    footer.appendChild(bar);
   }
 
   function buildComposer() {
@@ -767,7 +776,7 @@
       c.innerHTML = '<span class="k">طرف ' + p[1] + '</span> ' + esc(CFG.names[p[0]]);
       who.appendChild(c);
     });
-    if (canWrite) {
+    if (role === "u") {
       var me = document.createElement("span");
       me.className = "chip";
       me.textContent = "أنت: " + (myName || CFG.names[role]);
@@ -776,7 +785,9 @@
   }
 
   buildWho();
-  if (canWrite) buildComposer(); else buildViewer();
+  if (role === "u") buildComposer();
+  else if (role === "a" || role === "b") buildVoiceSeat();
+  else buildViewer();
   setStatus("connecting");
   connectStream();
   setTimeout(function () { if (!live) startPolling(6000); }, 12000);
