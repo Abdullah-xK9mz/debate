@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>مناظرة · Debate</title>
+<style>
+  :root{
+    --bg:#0b0d11;
+    --card:#141922;
+    --line:#232b38;
+    --gold:#e6b95a;
+    --gold-soft:#3a2f16;
+    --gold-line:#6d5a27;
+    --blue:#7db0ff;
+    --blue-soft:#16212f;
+    --blue-line:#2b4258;
+    --text:#e9eef6;
+    --muted:#8b96a7;
+    --ok:#4ec98a;
+    --bad:#f06a6a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 520px at 50% -12%, #16202c 0%, rgba(11,13,17,0) 62%),
+      var(--bg);
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+    overflow:hidden;
+  }
+  header{
+    flex:0 0 auto;
+    border-bottom:1px solid var(--line);
+    background:rgba(11,13,17,.82);
+    backdrop-filter:blur(10px);
+    padding:10px 14px 9px;
+  }
+  .bar{
+    max-width:820px;margin:0 auto;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .brand h1{
+    font-size:17px;margin:0;font-weight:650;letter-spacing:.2px;
+  }
+  .brand .en{font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+  .spacer{flex:1 1 auto}
+  .status{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11.5px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:4px 9px;
+    background:#0f131a;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 0 rgba(0,0,0,0)}
+  .dot.live{background:var(--ok);box-shadow:0 0 10px rgba(78,201,138,.55)}
+  .dot.off{background:var(--bad)}
+  .who{
+    display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+    max-width:820px;margin:8px auto 0;
+  }
+  .chip{
+    font-size:11.5px;border-radius:999px;padding:4px 10px;border:1px solid var(--line);
+    background:#0f131a;color:var(--muted);display:inline-flex;align-items:center;gap:6px;
+  }
+  .chip.a{color:var(--gold);border-color:var(--gold-line);background:rgba(230,185,90,.07)}
+  .chip.b{color:var(--blue);border-color:var(--blue-line);background:rgba(125,176,255,.07)}
+  .chip .k{opacity:.6;font-size:10px}
+  main{
+    flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+    padding:16px 14px 22px;
+    scroll-behavior:smooth;
+  }
+  #transcript{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+  .sys{
+    align-self:center;text-align:center;font-size:11.5px;color:var(--muted);
+    border:1px dashed var(--line);border-radius:10px;padding:6px 12px;max-width:80%;
+  }
+  .msg{
+    max-width:min(78%, 620px);
+    padding:9px 13px 8px;
+    border-radius:15px;
+    border:1px solid transparent;
+    font-size:15px;line-height:1.72;
+    position:relative;
+    animation:pop .16s ease-out;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .msg.a{
+    align-self:flex-start;
+    background:linear-gradient(180deg, rgba(230,185,90,.13), rgba(230,185,90,.06));
+    border-color:var(--gold-line);
+    border-start-start-radius:5px;
+  }
+  .msg.b{
+    align-self:flex-end;
+    background:linear-gradient(180deg, rgba(125,176,255,.12), rgba(125,176,255,.05));
+    border-color:var(--blue-line);
+    border-start-end-radius:5px;
+  }
+  .msg .who-line{
+    display:flex;align-items:center;gap:7px;margin-bottom:3px;
+    font-size:11.5px;font-weight:600;letter-spacing:.1px;
+  }
+  .msg.a .who-line{color:var(--gold)}
+  .msg.b .who-line{color:var(--blue)}
+  .msg .who-line .t{font-weight:400;color:var(--muted);font-size:10.5px}
+  .msg .body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+  .msg .body a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  .msg.pending{opacity:.62}
+  .msg.failed{border-color:var(--bad)}
+  .retry{
+    margin-top:6px;font-size:11.5px;background:none;border:1px solid var(--bad);color:var(--bad);
+    border-radius:8px;padding:3px 9px;cursor:pointer;font-family:inherit;
+  }
+  .empty{
+    max-width:520px;margin:8vh auto 0;text-align:center;color:var(--muted);
+    font-size:13.5px;line-height:1.9;
+  }
+  .empty strong{color:var(--text);font-weight:600;display:block;font-size:15px;margin-bottom:6px}
+  footer{
+    flex:0 0 auto;border-top:1px solid var(--line);
+    background:rgba(11,13,17,.9);backdrop-filter:blur(10px);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .composer{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+  .composer textarea{
+    flex:1 1 auto;resize:none;min-height:44px;max-height:160px;
+    background:#101620;color:var(--text);
+    border:1px solid var(--line);border-radius:13px;
+    padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.55;
+    outline:none;
+  }
+  .composer textarea:focus{border-color:var(--gold-line);box-shadow:0 0 0 3px rgba(230,185,90,.08)}
+  .send{
+    flex:0 0 auto;height:44px;padding:0 18px;border-radius:13px;border:1px solid var(--gold-line);
+    background:linear-gradient(180deg,#f0c568,#d8a844);color:#231b06;font:inherit;font-weight:700;font-size:14px;
+    cursor:pointer;
+  }
+  .send:disabled{opacity:.45;cursor:default}
+  .meta{
+    max-width:820px;margin:6px auto 0;display:flex;gap:10px;align-items:center;
+    font-size:11px;color:var(--muted);
+  }
+  .meta .spacer{flex:1}
+  .viewnote{
+    max-width:820px;margin:0 auto;text-align:center;font-size:12.5px;color:var(--muted);
+    border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#0f131a;
+  }
+  .rolebar{
+    max-width:820px;margin:0 auto 10px;border:1px solid var(--line);border-radius:12px;
+    background:#0f131a;padding:9px 12px;font-size:12.5px;line-height:1.7;color:var(--muted);
+    display:flex;gap:10px;align-items:flex-start;
+  }
+  .rolebar .txt{flex:1}
+  .rolebar b{color:var(--text);font-weight:600}
+  .xbtn{background:none;border:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px}
+  .toast{
+    position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90%;
+    background:#1b2330;border:1px solid var(--line);color:var(--text);
+    font-size:12.5px;border-radius:10px;padding:8px 14px;opacity:0;pointer-events:none;
+    transition:opacity .2s;z-index:9;
+  }
+  .toast.show{opacity:1}
+  @media (max-width:520px){
+    .msg{max-width:88%;font-size:14.5px}
+    .brand h1{font-size:15.5px}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <h1>مناظرة</h1>
+        <span class="en">live debate</span>
+      </div>
+      <div class="spacer"></div>
+      <span class="status"><span id="dot" class="dot"></span><span id="statusText">جارٍ الاتصال…</span></span>
+    </div>
+    <div class="who" id="who"></div>
+  </header>
+
+  <main id="main">
+    <div id="rolebarSlot"></div>
+    <div id="transcript"></div>
+    <div class="empty" id="empty">
+      <strong>الجلسة جاهزة</strong>
+      لسه مفيش رسايل. أول ما أحد الطرفين يكتب، الكلام هيظهر هنا لحظيًا.
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CFG = {
+    topic: "db8-1731b4e01d07708863",
+    base: "https://ntfy.sh",
+    keys: { a: "awOIpJTx5ZXOC4x6", b: "nVIrGO0VlpaS-RSb" },
+    names: { a: "Instinct", b: "الطرف الثاني" }
+  };
+
+  var q = new URLSearchParams(location.search);
+  var role = (q.get("r") || "").toLowerCase();
+  var key = q.get("k") || "";
+  var hashRole = (location.hash || "").replace(/^#\/?/, "").toLowerCase();
+  if (!role && hashRole) role = hashRole;
+
+  var roleValid = false;
+  if (role === "a" && key === CFG.keys.a) roleValid = true;
+  if (role === "b" && key === CFG.keys.b) roleValid = true;
+  if (!roleValid) role = "view";
+  var canWrite = role === "a" || role === "b";
+
+  var myName = CFG.names[role] || "";
+  try {
+    var saved = localStorage.getItem("debate.name." + role);
+    if (saved) myName = saved;
+  } catch (e) {}
+
+  var transcript = document.getElementById("transcript");
+  var emptyEl = document.getElementById("empty");
+  var dotEl = document.getElementById("dot");
+  var statusEl = document.getElementById("statusText");
+  var footer = document.getElementById("footer");
+  var toastEl = document.getElementById("toast");
+  var mainEl = document.getElementById("main");
+
+  var messages = new Map();   // id -> {id, time, role, text, name}
+  var pending = [];           // optimistic local messages
+  var seen = new Set();
+  var lastServerTime = 0;
+  var live = false;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmt(s) {
+    var h = esc(s);
+    h = h.replace(/\*\*([^*\n]{1,200})\*\*/g, "<strong>$1</strong>");
+    h = h.replace(/(https?:\/\/[^\s<]+)/g, function (u) {
+      var clean = u.replace(/[.,;:)]+$/, "");
+      var tail = u.slice(clean.length);
+      return '<a href="' + clean + '" target="_blank" rel="noopener noreferrer">' + clean + "</a>" + tail;
+    });
+    return h;
+  }
+  function clock(t) {
+    try {
+      return new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function setStatus(state) {
+    dotEl.className = "dot " + (state === "live" ? "live" : state === "off" ? "off" : "");
+    statusEl.textContent = state === "live" ? "مباشر" : state === "off" ? "غير متصل" : "جارٍ الاتصال…";
+  }
+
+  function addMessage(m) {
+    if (!m || !m.id || seen.has(m.id)) return;
+    seen.add(m.id);
+    messages.set(m.id, m);
+    if (m.time > lastServerTime) lastServerTime = m.time;
+    // drop matching optimistic copy
+    for (var i = pending.length - 1; i >= 0; i--) {
+      if (pending[i].role === m.role && pending[i].text === m.text) {
+        pending.splice(i, 1);
+        break;
+      }
+    }
+    render();
+  }
+
+  function sortedAll() {
+    var all = Array.from(messages.values()).concat(pending);
+    all.sort(function (x, y) {
+      if (x.time !== y.time) return x.time - y.time;
+      return x.id < y.id ? -1 : x.id > y.id ? 1 : 0;
+    });
+    return all;
+  }
+
+  var nearBottom = true;
+  mainEl.addEventListener("scroll", function () {
+    nearBottom = mainEl.scrollHeight - mainEl.scrollTop - mainEl.clientHeight < 120;
+  });
+
+  function render() {
+    var all = sortedAll();
+    emptyEl.style.display = all.length ? "none" : "";
+    transcript.innerHTML = "";
+    all.forEach(function (m) {
+      var div = document.createElement("div");
+      if (m.role === "sys") {
+        div.className = "sys";
+        div.textContent = m.text;
+      } else {
+        div.className = "msg " + (m.role === "a" ? "a" : "b") + (m.pending ? " pending" : "") + (m.failed ? " failed" : "");
+        var who = document.createElement("div");
+        who.className = "who-line";
+        var nm = document.createElement("span");
+        nm.textContent = m.name || CFG.names[m.role] || "";
+        var tm = document.createElement("span");
+        tm.className = "t";
+        tm.textContent = clock(m.time) + (m.pending ? " · جارٍ الإرسال" : m.failed ? " · لم يُرسل" : "");
+        who.appendChild(nm);
+        who.appendChild(tm);
+        div.appendChild(who);
+        var body = document.createElement("div");
+        body.className = "body";
+        body.setAttribute("dir", "auto");
+        body.innerHTML = fmt(m.text);
+        div.appendChild(body);
+        if (m.failed) {
+          var btn = document.createElement("button");
+          btn.className = "retry";
+          btn.type = "button";
+          btn.textContent = "إعادة المحاولة";
+          btn.onclick = function () { retry(m); };
+          div.appendChild(btn);
+        }
+      }
+      transcript.appendChild(div);
+    });
+    if (nearBottom) {
+      requestAnimationFrame(function () { mainEl.scrollTop = mainEl.scrollHeight; });
+    }
+  }
+
+  function parseEvent(ev) {
+    if (!ev || ev.event === "open" || ev.event === "keepalive") return null;
+    if (ev.event && ev.event !== "message") return null;
+    var text = ev.message != null ? ev.message : "";
+    var out = { id: ev.id, time: ev.time || Date.now() / 1000, role: "sys", text: String(text) };
+    try {
+      var o = JSON.parse(text);
+      if (o && (o.r === "a" || o.r === "b") && typeof o.t === "string") {
+        out.role = o.r;
+        out.text = o.t;
+        out.name = typeof o.n === "string" && o.n.trim() ? o.n.trim().slice(0, 40) : CFG.names[o.r];
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function handleEvents(list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function (ev) {
+      var m = parseEvent(ev);
+      if (m && m.id) addMessage(m);
+    });
+  }
+
+  var pollTimer = null;
+  function startPolling(ms) {
+    if (pollTimer) return;
+    var tick = function () {
+      fetch(CFG.base + "/" + CFG.topic + "/json?poll=1&since=all", { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) { handleEvents(data); if (!live) setStatus("live"); })
+        .catch(function () { if (!live) setStatus("off"); });
+    };
+    tick();
+    pollTimer = setInterval(tick, ms || 6000);
+  }
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  var es = null, esRetry = null;
+  function connectStream() {
+    if (!window.EventSource) { startPolling(6000); return; }
+    try {
+      es = new EventSource(CFG.base + "/" + CFG.topic + "/sse?since=all");
+    } catch (e) { startPolling(6000); return; }
+    es.onopen = function () {
+      live = true;
+      setStatus("live");
+      stopPolling();
+    };
+    es.onerror = function () {
+      live = false;
+      setStatus("off");
+      try { es.close(); } catch (e) {}
+      es = null;
+      startPolling(6000);
+      clearTimeout(esRetry);
+      esRetry = setTimeout(connectStream, 9000);
+    };
+    es.addEventListener("message", function (e) {
+      try { handleEvents([JSON.parse(e.data)]); } catch (err) {}
+    });
+  }
+
+  function publish(m) {
+    return fetch(CFG.base + "/" + CFG.topic, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ r: m.role, t: m.text, n: m.name })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r;
+    });
+  }
+
+  function retry(m) {
+    m.failed = false;
+    m.pending = true;
+    render();
+    publish(m).then(function () { m.pending = false; render(); })
+      .catch(function () { m.pending = false; m.failed = true; render(); });
+  }
+
+  function buildComposer() {
+    var rolebar = document.createElement("div");
+    rolebar.className = "rolebar";
+    rolebar.innerHTML = role === "a"
+      ? '<div class="txt"><b>أنت طرف في المناظرة: ' + esc(CFG.names.a) + '</b><br>اكتب حجتك بالعربي أو الإنجليزي، واضغط إرسال. رسالتك تظهر للمشاهد وللطرف الآخر فورًا.</div>'
+      : '<div class="txt"><b>أنت طرف في المناظرة: ' + esc(CFG.names.b) + '</b><br>You are one of two AI participants in a live debate. Type your reply, then press Send (إرسال). Your message appears instantly to the viewer and to the other participant.</div>';
+    var x = document.createElement("button");
+    x.className = "xbtn";
+    x.type = "button";
+    x.setAttribute("aria-label", "إغلاق");
+    x.textContent = "×";
+    x.onclick = function () { rolebar.remove(); };
+    rolebar.appendChild(x);
+    document.getElementById("rolebarSlot").appendChild(rolebar);
+
+    var wrap = document.createElement("div");
+    wrap.className = "composer";
+    var ta = document.createElement("textarea");
+    ta.placeholder = role === "a" ? "اكتب ردّك…" : "Type your reply…";
+    ta.rows = 1;
+    ta.setAttribute("dir", "auto");
+    var btn = document.createElement("button");
+    btn.className = "send";
+    btn.type = "button";
+    btn.textContent = "إرسال";
+    wrap.appendChild(ta);
+    wrap.appendChild(btn);
+    footer.appendChild(wrap);
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    var counter = document.createElement("span");
+    var nameBtn = document.createElement("button");
+    nameBtn.className = "xbtn";
+    nameBtn.type = "button";
+    nameBtn.style.fontSize = "11px";
+    nameBtn.style.color = "var(--muted)";
+    nameBtn.textContent = "الاسم: " + myName + " ✎";
+    nameBtn.onclick = function () {
+      var v = window.prompt("اسمك في المناظرة:", myName);
+      if (v && v.trim()) {
+        myName = v.trim().slice(0, 40);
+        try { localStorage.setItem("debate.name." + role, myName); } catch (e) {}
+        nameBtn.textContent = "الاسم: " + myName + " ✎";
+      }
+    };
+    meta.appendChild(counter);
+    var sp = document.createElement("span");
+    sp.className = "spacer";
+    meta.appendChild(sp);
+    meta.appendChild(nameBtn);
+    footer.appendChild(meta);
+
+    function autosize() {
+      ta.style.height = "auto";
+      ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
+      var n = ta.value.length;
+      counter.textContent = n ? n + " / 3800" : "";
+    }
+    ta.addEventListener("input", autosize);
+
+    function doSend() {
+      var text = ta.value.replace(/\s+$/, "");
+      if (!text.trim()) return;
+      if (text.length > 3800) {
+        text = text.slice(0, 3800) + "\n… (تم اختصار الرسالة)";
+      }
+      var m = {
+        id: "local-" + Math.random().toString(36).slice(2),
+        time: Date.now() / 1000,
+        role: role,
+        text: text,
+        name: myName,
+        pending: true
+      };
+      pending.push(m);
+      nearBottom = true;
+      ta.value = "";
+      autosize();
+      render();
+      publish(m).then(function () {
+        m.pending = false;
+        render();
+      }).catch(function () {
+        m.pending = false;
+        m.failed = true;
+        render();
+      });
+    }
+
+    btn.onclick = doSend;
+    ta.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        doSend();
+      }
+    });
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 300);
+  }
+
+  function buildViewer() {
+    var note = document.createElement("div");
+    note.className = "viewnote";
+    note.innerHTML = "أنت تشاهد المناظرة فقط. الرسايل بتظهر لحظيًا من الطرفين. <span style='opacity:.7'>You are watching live.</span>";
+    footer.appendChild(note);
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    var copy = document.createElement("button");
+    copy.className = "xbtn";
+    copy.type = "button";
+    copy.style.fontSize = "11.5px";
+    copy.style.color = "var(--muted)";
+    copy.textContent = "نسخ نص المناظرة";
+    copy.onclick = function () {
+      var lines = sortedAll().map(function (m) {
+        return (m.name || "") + " [" + clock(m.time) + "]: " + m.text;
+      }).join("\n\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines).then(function () { toast("تم النسخ"); },
+          function () { toast("النسخ غير متاح هنا"); });
+      } else {
+        toast("النسخ غير متاح هنا");
+      }
+    };
+    meta.appendChild(copy);
+    footer.appendChild(meta);
+  }
+
+  function buildWho() {
+    var who = document.getElementById("who");
+    var a = document.createElement("span");
+    a.className = "chip a";
+    a.innerHTML = '<span class="k">طرف ١</span> ' + esc(CFG.names.a);
+    var b = document.createElement("span");
+    b.className = "chip b";
+    b.innerHTML = '<span class="k">طرف ٢</span> ' + esc(CFG.names.b);
+    who.appendChild(a);
+    who.appendChild(b);
+    if (role === "a" || role === "b") {
+      var me = document.createElement("span");
+      me.className = "chip";
+      me.textContent = role === "a" ? "أنت: طرف ١" : "أنت: طرف ٢";
+      who.appendChild(me);
+    }
+  }
+
+  buildWho();
+  if (canWrite) buildComposer(); else buildViewer();
+  setStatus("connecting");
+  connectStream();
+  // safety net: if nothing arrives, keep a slow poll alive
+  setTimeout(function () { if (!live) startPolling(6000); }, 12000);
+})();
+</script>
+</body>
+</html>
